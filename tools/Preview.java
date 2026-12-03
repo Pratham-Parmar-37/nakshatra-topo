@@ -3,7 +3,6 @@ import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 import java.time.*;
-import java.util.TimeZone;
 import javax.imageio.ImageIO;
 
 /** Desktop preview of the wallpaper: java Preview out.png [ISO instant] */
@@ -34,7 +33,7 @@ public class Preview implements Painter {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         long t = a.length > 1 ? Instant.parse(a[1]).toEpochMilli() : System.currentTimeMillis();
-        WheelRenderer.draw(new Preview(g, w, h), w, h, t, TimeZone.getTimeZone("Asia/Kolkata"));
+        WheelRenderer.draw(new Preview(g, w, h), w, h, t, Place.ZONE);
         ImageIO.write(img, "png", new java.io.File(a[0]));
     }
 }

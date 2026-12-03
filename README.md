@@ -1,67 +1,34 @@
-# Nakshatra Sky — Mumbai observer build
+# Nakshatra Sky - Android live wallpaper
 
-An offline Android live wallpaper showing the Sun, Moon, visible planets, Rahu and Ketu
-on a 27-Nakshatra wheel.
+Shows Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu and Ketu on a 27-nakshatra wheel,
+and the Lagna (ascendant), with pada, rashi degree, retrograde mark, tithi and the time the Moon
+leaves its nakshatra. Cast for Mumbai (19.0760 N, 72.8777 E) and shown in IST, whatever the phone's
+time zone is. Works offline; redraws every minute while visible, using the phone's clock.
 
-## What's changed in this revision
+## Build, option A: Android Studio (computer)
+1. Unzip. Open the folder in Android Studio and let it sync (needs internet the first time).
+2. Connect the phone with USB debugging on, then press Run.
+3. On the phone choose "Set wallpaper".
 
-- The calculation site is fixed to Mumbai city-centre coordinates:
-  - Latitude: 19.0760° N
-  - Longitude: 72.8777° E
-  - Elevation: approximately 14 m
-- The Sun, Moon and planets are converted from geocentric position vectors to
-  observer-centred (topocentric) longitudes by subtracting the observer's
-  geocentric Earth-radius vector.
-- The Moon's parallax correction uses an approximate geocentric lunar distance
-  and ecliptic latitude, in addition to the existing truncated Meeus longitude
-  series.
-- Rahu and Ketu remain geocentric mean lunar nodes because they are mathematical
-  points, not physical bodies at a finite distance.
-- Tithi remains based on geocentric Sun–Moon elongation, which is the conventional
-  Panchang calculation; it is intentionally not derived from the topocentric Moon.
-- Retrograde status is evaluated from geocentric planetary motion.
-- The Earth/India graphic and Mumbai marker are placed inside the centre of the Nakshatra wheel. A visible `MUMBAI • TOPOCENTRIC` label and coordinates identify the observer reference frame.
-- The displayed clock uses India Standard Time (Asia/Kolkata).
-- The previous separate globe above the wheel has been removed; the observer globe now sits inside the wheel centre, above the Moon Nakshatra and Pada labels.
-- No GPS, network, or location permission is needed. The observer coordinates are
-  fixed in `Sky.java`.
+## Build, option B: GitHub (no Android Studio)
+1. Create a repository and upload the unzipped contents, including the hidden `.github` folder.
+2. Open Actions > Build APK, wait for it to finish, download `NakshatraSky-apk`.
+3. Unzip, copy app-debug.apk to the phone, install it (allow installs from that source).
+4. Open "Nakshatra Sky" and set it as wallpaper.
 
-## Important accuracy note
-
-This revision adds a Mumbai topocentric correction to the existing analytical
-calculation engine. It **does not yet replace** the original Paul Schlyter planetary
-elements and truncated Meeus lunar series with the full Swiss Ephemeris engine.
-The Moon's latitude and distance are represented by leading periodic terms for
-the parallax correction. Therefore, this is an observer-specific improvement,
-not a certified high-precision Panchang or ephemeris implementation.
-
-For muhurta-critical timings, verify against a trusted Panchang. A later full
-Swiss Ephemeris integration is possible, but its AGPL/commercial dual-licensing
-conditions must be reviewed before distributing a build.
-
-## Build with GitHub Actions (no Android Studio required)
-
-1. Extract this ZIP.
-2. Create a GitHub repository and upload the **contents** of this folder,
-   including the hidden `.github` directory.
-3. Open **Actions** and run **Build APK**.
-4. Download the `NakshatraSky-apk` artifact from the completed workflow.
-5. Extract it and install `app-debug.apk` on the Android phone.
-6. Open Nakshatra Sky and set it as the live wallpaper.
-
-## Build with Android Studio
-
-1. Open this folder as an existing Android project.
-2. Allow Gradle to sync (internet is required for the initial dependency setup).
-3. Select **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-4. Install the generated debug APK.
-
-## Technical conventions
-
-- Sidereal zodiac with the project's existing Lahiri ayanamsa approximation.
-- Observer location is fixed at Mumbai city centre; it is not dynamically updated
-  from the phone's GPS.
-- Planetary longitude display: Mumbai topocentric approximation.
-- Tithi and retrograde calculations: geocentric.
-- Rahu/Ketu: geocentric mean lunar nodes.
-- Wallpaper redraws every minute while visible.
+## Calculation notes
+- Sidereal zodiac, Lahiri ayanamsa; mean lunar nodes.
+- Place and time zone live in `Place.java` (Mumbai, Asia/Kolkata). Change them there to cast for another city.
+- Moon is topocentric: corrected for parallax as seen from Mumbai. Sun and planets stay geocentric,
+  because their parallax (under 35 arcseconds) is below this app's precision. Rahu and Ketu are
+  mathematical points and have none.
+- **Panchang caveat:** printed panchangs (Drik, Mumbai editions) use the geocentric Moon. Topocentric
+  parallax moves the Moon by up to about 1 degree, so the nakshatra, pada and tithi change times here
+  can differ from a panchang by an hour or two. For panchang-matching times, set
+  `Place.TOPOCENTRIC = false`; the Lagna and IST display stay Mumbai-specific either way.
+- Lagna is the ecliptic point rising on Mumbai's eastern horizon (mean obliquity, mean sidereal time).
+- Sun and planets: Paul Schlyter's orbital elements. Moon: truncated Meeus ch. 47 (longitude, latitude
+  and distance series). Checked against Meeus's worked example and against PyEphem at Mumbai: Moon
+  within about 0.005 degrees (nutation and aberration are not modelled), ascendant on the horizon.
+- Expect arcminute-level accuracy, so near a nakshatra or pada boundary the change may be off by
+  several minutes (longer for slow planets). Confirm muhurta-critical timings with a panchang.

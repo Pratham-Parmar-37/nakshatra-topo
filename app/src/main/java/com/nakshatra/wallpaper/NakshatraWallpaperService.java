@@ -9,7 +9,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
-import java.util.TimeZone;
 
 public class NakshatraWallpaperService extends WallpaperService {
     @Override public Engine onCreateEngine() { return new SkyEngine(); }
@@ -44,7 +43,7 @@ public class NakshatraWallpaperService extends WallpaperService {
             try {
                 c = holder.lockCanvas();
                 if (c != null) WheelRenderer.draw(new AndroidPainter(c), c.getWidth(), c.getHeight(),
-                                                  System.currentTimeMillis(), TimeZone.getTimeZone("Asia/Kolkata"));
+                                                  System.currentTimeMillis(), Place.ZONE);
             } finally {
                 if (c != null) holder.unlockCanvasAndPost(c);
             }
