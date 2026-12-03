@@ -20,8 +20,9 @@ on a 27-Nakshatra wheel.
 - Tithi remains based on geocentric Sun–Moon elongation, which is the conventional
   Panchang calculation; it is intentionally not derived from the topocentric Moon.
 - Retrograde status is evaluated from geocentric planetary motion.
-- The wallpaper now includes a stylised Earth/India graphic with a marker at Mumbai.
+- The Earth/India graphic and Mumbai marker are placed inside the centre of the Nakshatra wheel. A visible `MUMBAI • TOPOCENTRIC` label and coordinates identify the observer reference frame.
 - The displayed clock uses India Standard Time (Asia/Kolkata).
+- The previous separate globe above the wheel has been removed; the observer globe now sits inside the wheel centre, above the Moon Nakshatra and Pada labels.
 - No GPS, network, or location permission is needed. The observer coordinates are
   fixed in `Sky.java`.
 

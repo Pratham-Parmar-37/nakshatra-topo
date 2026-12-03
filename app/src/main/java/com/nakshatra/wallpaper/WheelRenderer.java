@@ -24,7 +24,6 @@ public final class WheelRenderer {
             p.circle(rnd.nextFloat() * w, rnd.nextFloat() * h, (0.6f + rnd.nextFloat() * 1.6f) * u,
                      ((40 + rnd.nextInt(110)) << 24) | 0xFFFFFF);
 
-        drawMumbaiGlobe(p, ox + 350 * u, oy + 270 * u, 82 * u, u);
         double[] lon = Sky.positions(now);
         int moonNak = Sky.nakshatra(lon[1]);
         SimpleDateFormat stamp = new SimpleDateFormat("EEE d MMM yyyy  •  HH:mm z", Locale.ENGLISH);
@@ -82,10 +81,14 @@ public final class WheelRenderer {
             p.text(CODE[g], used[g][0], used[g][1], 27 * u, BG, 0, 0, true);
         }
 
-        moonDisc(p, cx, cy - 48 * u, 48 * u, Sky.norm(lon[1] - lon[0]));
+        // The observer is shown INSIDE the wheel so the reference frame is unmistakable.
+        // The marker is a visual location cue; topocentric coordinates are calculated in Sky.
+        drawMumbaiCenterGlobe(p, cx, cy - 66 * u, 48 * u, u);
+        p.text("MUMBAI  •  TOPOCENTRIC", cx, cy - 3 * u, 18 * u, GOLD, 0, 0, true);
+        p.text("19.0760 N  72.8777 E", cx, cy + 20 * u, 14 * u, DIM, 0, 0, false);
         String name = Sky.NAKSHATRA[moonNak];
-        p.text(name, cx, cy + 38 * u, (name.length() > 12 ? 27 : 36) * u, GOLD, 0, 0, true);
-        p.text("Pada " + Sky.pada(lon[1]), cx, cy + 78 * u, 26 * u, TEXT, 0, 0, false);
+        p.text(name, cx, cy + 59 * u, (name.length() > 12 ? 27 : 34) * u, GOLD, 0, 0, true);
+        p.text("Pada " + Sky.pada(lon[1]), cx, cy + 91 * u, 24 * u, TEXT, 0, 0, false);
 
         SimpleDateFormat until = new SimpleDateFormat("d MMM, HH:mm", Locale.ENGLISH);
         until.setTimeZone(zone);
@@ -110,6 +113,40 @@ public final class WheelRenderer {
         }
     }
 
+
+    /** Compact Earth marker placed at the centre of the Nakshatra wheel.
+     * India is visible and Mumbai is marked on the west coast. */
+    static void drawMumbaiCenterGlobe(Painter p, float cx, float cy, float r, float u) {
+        p.circle(cx, cy, r, 0xFF102A46);
+        p.circle(cx, cy, r * 0.94f, 0xFF173B58);
+        p.ring(cx, cy, r * 0.68f, 1.0f * u, 0x665D91A8);
+        p.ring(cx, cy, r * 0.34f, 0.9f * u, 0x555D91A8);
+        for (int i = -2; i <= 2; i++) {
+            float x = cx + i * r * 0.27f;
+            float half = (float)Math.sqrt(Math.max(0, r*r - (x-cx)*(x-cx)));
+            p.line(x, cy-half, x, cy+half, 0.65f*u, 0x555D91A8);
+        }
+        p.ring(cx, cy, r, 1.6f * u, 0xFF6C9BB4);
+
+        // Simplified India silhouette in the same orthographic projection as the location globe.
+        double[][] india = {
+            {68.0,23.0},{70.0,22.0},{72.0,21.0},{73.0,19.0},{72.5,17.0},
+            {73.5,15.0},{75.0,12.0},{77.0,8.5},{79.0,10.0},{80.5,13.0},
+            {82.0,16.0},{84.0,18.0},{87.0,21.0},{89.0,23.0},{88.0,26.0},
+            {85.0,28.0},{82.0,27.5},{79.0,29.0},{76.0,30.5},{74.0,28.5},
+            {72.0,26.0},{70.0,25.0}
+        };
+        float[] xy = new float[india.length * 2];
+        for (int i = 0; i < india.length; i++) {
+            float[] q = globePoint(cx, cy, r * 0.88f, india[i][0], india[i][1]);
+            xy[2*i] = q[0]; xy[2*i+1] = q[1];
+        }
+        p.polygon(xy, 0xFF477D68);
+        float[] mumbai = globePoint(cx, cy, r * 0.88f, Sky.OBSERVER_LON_DEG, Sky.OBSERVER_LAT_DEG);
+        p.circle(mumbai[0], mumbai[1], 3.7f*u, 0xFFFFD36B);
+        p.circle(mumbai[0], mumbai[1], 7.2f*u, 0x66FFD36B);
+        p.ring(cx, cy, r, 1.6f*u, 0xFF6C9BB4);
+    }
 
     /** Small stylised globe centred on India, with Mumbai marked on the west coast. */
     static void drawMumbaiGlobe(Painter p, float cx, float cy, float r, float u) {
