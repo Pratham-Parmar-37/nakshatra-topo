@@ -82,7 +82,10 @@ public final class WheelRenderer {
             p.text(CODE[g], used[g][0], used[g][1], 27 * u, BG, 0, 0, true);
         }
 
-        moonDisc(p, cx, cy - 48 * u, 48 * u, Sky.norm(lon[1] - lon[0]));
+        moonDisc(p, ox + 92 * u, oy + 1415 * u, 34 * u, Sky.norm(lon[1] - lon[0]));
+        p.ring(ox + 92 * u, oy + 1415 * u, 34 * u, 1.2f * u, 0x559A9DBA);
+
+        earthDisc(p, cx, cy - 52 * u, 44 * u, u, now, lon[0], Sky.zenith(now));
         String name = Sky.NAKSHATRA[moonNak];
         p.text(name, cx, cy + 38 * u, (name.length() > 12 ? 27 : 36) * u, GOLD, 0, 0, true);
         p.text("Pada " + Sky.pada(lon[1]), cx, cy + 78 * u, 26 * u, TEXT, 0, 0, false);
@@ -142,5 +145,97 @@ public final class WheelRenderer {
             xy[j + 1] = xy[2 * i + 1];
         }
         p.polygon(xy, 0xFFE9EEF7);
+    }
+
+    // Simplified Northern Hemisphere landmasses {lonDeg, latDeg} for polar Earth projection.
+    private static final double[][][] LAND = {
+        { // Eurasia + India
+            {-9,37},{-9,43},{-2,44},{-4,48},{2,51},{8,54},{6,61},{15,69},{28,71},{42,68},
+            {60,70},{75,73},{104,77},{135,71},{170,66},{162,56},{142,54},{135,44},{128,36},
+            {122,40},{121,31},{114,22},{108,16},{109,12},{104,2},{100,8},{98,16},{91,22},
+            {89,22},{85,19},{80,13},{77.5,8.1},{75,12},{72.9,19.1},{72,21},{69,23},{62,25},
+            {56,26},{50,29},{48,25},{59,22},{54,17},{44,13},{43,13},{39,21},{34,28},{32,31},
+            {35,36},{27,37},{26,41},{22,37},{16,38},{13,44},{7,44},{2,41},{-5,36}
+        },
+        { // Northern Africa
+            {-17,15},{-16,21},{-10,30},{-6,36},{3,37},{10,37},{12,33},{20,32},{32,31},
+            {35,26},{43,12},{51,12},{46,4},{41,0},{10,0},{9,4},{2,6},{-8,4},{-14,10}
+        },
+        { // North America
+            {-168,66},{-160,71},{-135,70},{-110,73},{-85,70},{-80,62},{-65,60},{-55,52},
+            {-65,44},{-75,35},{-80,25},{-83,29},{-90,29},{-97,26},{-96,19},{-88,21},{-84,10},
+            {-87,13},{-95,16},{-105,20},{-112,28},{-117,32},{-124,42},{-125,49},{-135,57},
+            {-152,60},{-162,55},{-166,61}
+        },
+        { // Greenland
+            {-52,60},{-43,60},{-32,68},{-20,76},{-28,82},{-52,82},{-68,77},{-55,70}
+        }
+    };
+
+    /** Top-down polar Earth spinning with sidereal time; Mumbai on the surface points to its live zenith. */
+    static void earthDisc(Painter p, float x, float y, float r, float u, long now, double sunLon, double mumbaiLon) {
+        p.circle(x, y, r, 0xFF143B66);
+        p.circle(x, y, r * 0.96f, 0xFF1D5285);
+
+        // Latitude rings (30N, 60N) and rotating meridians aligned to Place.LON.
+        p.ring(x, y, r * 0.866f, 0.8f * u, 0x387EC0E6);
+        p.ring(x, y, r * 0.500f, 0.8f * u, 0x387EC0E6);
+        for (int i = 0; i < 6; i++) {
+            float[] a = polar(x, y, r * 0.98f, (float) (mumbaiLon - Place.LON + i * 30));
+            float[] b = polar(x, y, r * 0.98f, (float) (mumbaiLon - Place.LON + i * 30 + 180));
+            p.line(a[0], a[1], b[0], b[1], 0.7f * u, 0x2C7EC0E6);
+        }
+
+        // Continents rotated so Place sits on the surface at mumbaiLon.
+        for (double[][] poly : LAND) {
+            float[] xy = new float[poly.length * 2];
+            for (int i = 0; i < poly.length; i++) {
+                float rr = r * 0.96f * (float) Math.cos(Math.toRadians(poly[i][1]));
+                float[] pt = polar(x, y, rr, (float) (mumbaiLon + poly[i][0] - Place.LON));
+                xy[2 * i] = pt[0];
+                xy[2 * i + 1] = pt[1];
+            }
+            p.polygon(xy, 0xFF4B9975);
+        }
+
+        // Seasonal day/night shadow facing away from the Sun.
+        int n = 48;
+        float[] night = new float[(n + 1) * 4];
+        double sunAng = Math.toRadians(sunLon - 90), cosS = Math.cos(sunAng), sinS = Math.sin(sunAng);
+        double sinDec = Math.sin(Math.toRadians(Sky.sunDeclination(now)));
+        for (int i = 0; i <= n; i++) {
+            double a = sunAng + Math.PI / 2 + Math.PI * i / n;
+            night[2 * i] = x + r * (float) Math.cos(a);
+            night[2 * i + 1] = y + r * (float) Math.sin(a);
+            double b = -Math.PI / 2 + Math.PI * i / n;
+            double us = -r * sinDec * Math.cos(b), vp = r * Math.sin(b);
+            int j = 2 * (n + 1 + i);
+            night[j] = x + (float) (us * cosS - vp * sinS);
+            night[j + 1] = y + (float) (us * sinS + vp * cosS);
+        }
+        p.polygon(night, 0x66040714);
+        p.ring(x, y, r, 1.6f * u, 0xFF72B0D4);
+
+        // Mumbai surface marker, local horizon tangent (parallel to Lagna), and zenith pointer.
+        float mr = r * 0.96f * (float) Math.cos(Math.toRadians(Place.LAT));
+        float[] m = polar(x, y, mr, (float) mumbaiLon);
+        double ang = Math.toRadians(mumbaiLon - 90);
+        float ux = (float) Math.cos(ang), uy = (float) Math.sin(ang);
+        float tx = -uy, ty = ux;
+        p.line(m[0] - tx * 19 * u, m[1] - ty * 19 * u, m[0] + tx * 19 * u, m[1] + ty * 19 * u, 1.4f * u, 0xBB4FD1C5);
+        p.line(m[0], m[1], x + ux * (r + 13 * u), y + uy * (r + 13 * u), 1.6f * u, 0xCCFFD36B);
+        p.circle(m[0], m[1], 7.5f * u, 0x55FFD36B);
+        p.circle(m[0], m[1], 3.8f * u, 0xFFFFD36B);
+        p.circle(m[0], m[1], 1.5f * u, 0xFFFFF8DC);
+
+        // Label kept clear of the Earth rim, horizon bar, and Nakshatra name below.
+        float lx = x + ux * (r + 22 * u), ly = y + uy * (r + 22 * u);
+        int align = ux > 0.25f ? -1 : ux < -0.25f ? 1 : 0;
+        if (uy > 0.45f) {
+            ly = Math.min(ly, y + r + 2 * u);
+            align = ux >= 0 ? -1 : 1;
+            lx = m[0] + (ux >= 0 ? 18 : -18) * u;
+        }
+        p.text(Place.NAME, lx, ly, 18 * u, 0xFFFFD36B, align, 0, true);
     }
 }

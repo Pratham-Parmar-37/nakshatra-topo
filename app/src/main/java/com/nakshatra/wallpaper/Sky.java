@@ -165,6 +165,20 @@ public final class Sky {
         return norm(asc - ayanamsa(ms));
     }
 
+    /** Sidereal ecliptic longitude directly overhead Place (zenith projected onto the ecliptic). */
+    public static double zenith(long ms) {
+        double theta = gmst(julian(ms)) + Place.LON, eps = obliquity(centuries(ms));
+        double x = cos(Place.LAT) * cos(theta);
+        double y = cos(Place.LAT) * sin(theta) * cos(eps) + sin(Place.LAT) * sin(eps);
+        return norm(atan2(y, x) - ayanamsa(ms));
+    }
+
+    /** Solar declination in degrees, used to draw Earth's seasonal day/night terminator. */
+    public static double sunDeclination(long ms) {
+        double d = julian(ms) + 69.0 / 86400 - 2451543.5, eps = obliquity(centuries(ms));
+        return Math.toDegrees(Math.asin(sin(eps) * sin(sun(d)[0])));
+    }
+
     public static boolean retrograde(int g, long ms) {
         if (g >= 7) return true;
         double diff = norm(positions(ms + 21600000L)[g] - positions(ms - 21600000L)[g]);
