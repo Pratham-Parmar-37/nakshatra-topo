@@ -72,7 +72,7 @@ public final class WheelRenderer {
             float mid = i * 30f + 15f;
             float turn = mid > 90 && mid < 270 ? mid + 180 : mid;
             float[] label = polar(cx, cy, 339 * u, mid);
-            p.text(String.valueOf(i + 1), label[0], label[1], 17 * u, 0xA0B3BDD2, 0, turn, true);
+            p.text(String.valueOf(i + 1), label[0], label[1], 23 * u, 0xC8D0DAEE, 0, turn, true);
         }
 
         // Grahas: exact longitude is the dot on the inner ring; badges step inward to avoid overlap.
