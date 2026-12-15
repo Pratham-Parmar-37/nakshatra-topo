@@ -54,23 +54,26 @@ public final class WheelRenderer {
         p.ring(cx, cy, 386 * u, 2 * u, LINE);
         p.ring(cx, cy, 332 * u, 2 * u, GOLD);
 
-        // Twelve faint radial Rashi guides extend from the Earth centre through each 30-degree sign sector.
-        // The numbered labels are derived from the live sidereal zodiac, so the planets' sign assignments
-        // naturally update as their calculated longitudes move.
+        // Twelve subtle dotted guides link the existing Mumbai Earth globe to the twelve Rashi sectors.
+        // Each endpoint follows the same 30-degree sidereal sign boundary used by the live planet longitudes.
+        float earthX = cx, earthY = cy - 52 * u, earthRadius = 44 * u;
         for (int i = 0; i < 12; i++) {
-            float boundary = i * 30f;
-            float[] edge = polar(cx, cy, 328 * u, boundary);
-            p.line(cx, cy, edge[0], edge[1], 1.25f * u, 0x267F8AAE);
+            float[] edge = polar(cx, cy, 332 * u, i * 30f);
+            float dx = edge[0] - earthX, dy = edge[1] - earthY;
+            float length = (float) Math.hypot(dx, dy);
+            for (float distance = earthRadius + 5 * u; distance < length; distance += 10 * u) {
+                float t = distance / length;
+                p.circle(earthX + dx * t, earthY + dy * t, 1.6f * u, 0x557F8AAE);
+            }
         }
+        // Faint 1–12 labels sit just inside the existing Rashi-name ring.
+        // The wheel's longitude mapping and planet positions remain live and unchanged.
         for (int i = 0; i < 12; i++) {
             float mid = i * 30f + 15f;
-            float[] label = polar(cx, cy, 307 * u, mid);
-            int rashiNumber = i + 1;
-            p.text(String.valueOf(rashiNumber), label[0], label[1], 22 * u, 0x668D96B5, 0, 0, true);
+            float turn = mid > 90 && mid < 270 ? mid + 180 : mid;
+            float[] label = polar(cx, cy, 339 * u, mid);
+            p.text(String.valueOf(i + 1), label[0], label[1], 17 * u, 0xA0B3BDD2, 0, turn, true);
         }
-        // Re-outline the central Earth area above the guide lines for a clean, unobstructed centre.
-        p.circle(cx, cy - 52 * u, 46 * u, 0xFF080B1A);
-        earthDisc(p, cx, cy - 52 * u, 44 * u, u, now, lon[0], Sky.zenith(now));
 
         // Grahas: exact longitude is the dot on the inner ring; badges step inward to avoid overlap.
         float[] lanes = {292, 232, 175};
