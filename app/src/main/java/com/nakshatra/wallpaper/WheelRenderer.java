@@ -54,8 +54,8 @@ public final class WheelRenderer {
         p.ring(cx, cy, 386 * u, 2 * u, LINE);
         p.ring(cx, cy, 332 * u, 2 * u, GOLD);
 
-        // Twelve subtle dotted guides link the existing Mumbai Earth globe to the twelve Rashi sectors.
-        // Each endpoint follows the same 30-degree sidereal sign boundary used by the live planet longitudes.
+        // Twelve subtle dotted guides link Mumbai's Earth globe to the twelve whole-sign house sectors.
+        // Boundaries remain aligned with sidereal sign boundaries; only the house numbers depend on Lagna.
         float earthX = cx, earthY = cy - 52 * u, earthRadius = 44 * u;
         for (int i = 0; i < 12; i++) {
             float[] edge = polar(cx, cy, 332 * u, i * 30f);
@@ -66,13 +66,15 @@ public final class WheelRenderer {
                 p.circle(earthX + dx * t, earthY + dy * t, 1.6f * u, 0x557F8AAE);
             }
         }
-        // Faint 1–12 labels sit just inside the existing Rashi-name ring.
-        // The wheel's longitude mapping and planet positions remain live and unchanged.
-        for (int i = 0; i < 12; i++) {
-            float mid = i * 30f + 15f;
+        // Whole-sign Vedic houses: the Rashi containing the live Mumbai Lagna is House 1.
+        // Houses 2–12 continue in zodiac order; the fixed wheel and all planet longitudes stay unchanged.
+        int lagnaRashi = (int) (Sky.norm(lon[9]) / 30.0) % 12;
+        for (int house = 0; house < 12; house++) {
+            int rashiIndex = (lagnaRashi + house) % 12;
+            float mid = rashiIndex * 30f + 15f;
             float turn = mid > 90 && mid < 270 ? mid + 180 : mid;
             float[] label = polar(cx, cy, 339 * u, mid);
-            p.text(String.valueOf(i + 1), label[0], label[1], 23 * u, 0xC8D0DAEE, 0, turn, true);
+            p.text(String.valueOf(house + 1), label[0], label[1], 23 * u, 0xC8D0DAEE, 0, turn, true);
         }
 
         // Grahas: exact longitude is the dot on the inner ring; badges step inward to avoid overlap.
