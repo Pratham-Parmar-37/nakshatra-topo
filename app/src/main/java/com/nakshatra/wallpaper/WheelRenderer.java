@@ -13,6 +13,10 @@ public final class WheelRenderer {
     static final int[] COLOR = {0xFFFFB020,0xFFE9EEF7,0xFFFF6155,0xFF5BD68A,0xFFFFD84D,0xFFFFA8D8,0xFF7FA8FF,0xFFB39AEF,0xFFC4A585,
                                 0xFF49D8D0,0xFF527CFF,0xFFB7A2C8,0xFF4FD1C5};
     static final String[] CODE = {"Su","Mo","Ma","Me","Ju","Ve","Sa","Ra","Ke","Ur","Ne","Pl","La"};
+    // User-selected devotional associations for the classical Navagrahas and modern outer-planet extensions.
+    // Lagna intentionally has no deity label.
+    static final String[] DEITY = {"Rama","Parvati","Hanuman","Ganesha","Vishnu","Lakshmi","Hanuman",
+                                   "Durga","Ganesha","Indra","Varuna","Yama",""};
     // Vimshottari Nakshatra lords in order: Ketu, Venus, Sun, Moon, Mars, Rahu, Jupiter, Saturn, Mercury.
     // The 9-lord sequence repeats three times across the 27 Nakshatras; values index the matching planet colour.
     static final int[] NAKSHATRA_LORD_COLOR = {8,5,0,1,2,7,4,6,3, 8,5,0,1,2,7,4,6,3, 8,5,0,1,2,7,4,6,3};
@@ -126,7 +130,7 @@ public final class WheelRenderer {
         p.text(Sky.tithi(lon[0], lon[1]), cx, oy + 1545 * u, 28 * u, TEXT, 0, 0, false);
 
         float y = 1610;
-        String[] head = {"Graha", "Nakshatra", "Pada", "Rashi degree"};
+        String[] head = {"Graha / Deity", "Nakshatra", "Pada", "Rashi degree"};
         float[] col = {105, 285, 660, 945};
         for (int c = 0; c < 4; c++)
             p.text(head[c], ox + col[c] * u, oy + y * u, 24 * u, DIM, c == 3 ? 1 : c == 2 ? 0 : -1, 0, false);
@@ -135,7 +139,12 @@ public final class WheelRenderer {
             p.line(ox + 55 * u, ry - 22 * u, ox + 945 * u, ry - 22 * u, 1 * u, LINE);
             p.circle(ox + 72 * u, ry, 11 * u, COLOR[g]);
             boolean retro = (g < 7 || (g >= 9 && g < 12)) && Sky.retrograde(g, now);
-            p.text((g == 12 ? "Lagna" : Sky.GRAHA[g]) + (retro ? " (R)" : ""), ox + col[0] * u, ry, 29 * u, TEXT, -1, 0, false);
+            String planetName = (g == 12 ? "Lagna" : Sky.GRAHA[g]) + (retro ? " (R)" : "");
+            // Two compact lines share the existing first-column row: planet first, devotional association second.
+            // The other three columns and the original 44-unit row spacing are unchanged.
+            p.text(planetName, ox + col[0] * u, ry - 9 * u, 23 * u, TEXT, -1, 0, false);
+            if (!DEITY[g].isEmpty())
+                p.text(DEITY[g], ox + col[0] * u, ry + 12 * u, 15 * u, 0xFFB9B8C8, -1, 0, false);
             p.text(Sky.NAKSHATRA[Sky.nakshatra(lon[g])], ox + col[1] * u, ry, 29 * u, TEXT, -1, 0, false);
             p.text(String.valueOf(Sky.pada(lon[g])), ox + col[2] * u, ry, 29 * u, TEXT, 0, 0, false);
             p.text(degree(lon[g]), ox + col[3] * u, ry, 29 * u, TEXT, 1, 0, false);
