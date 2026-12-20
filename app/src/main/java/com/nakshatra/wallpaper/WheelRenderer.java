@@ -8,8 +8,14 @@ import java.util.TimeZone;
 
 public final class WheelRenderer {
     static final int BG = 0xFF080B1A, GOLD = 0xFFE8C36A, TEXT = 0xFFECEAF4, DIM = 0xFF9A9DBA, LINE = 0xFF2D325A;
-    static final int[] COLOR = {0xFFFFB020,0xFFE9EEF7,0xFFFF6155,0xFF5BD68A,0xFFFFD84D,0xFFFFA8D8,0xFF7FA8FF,0xFFB39AEF,0xFFC4A585,0xFF4FD1C5};
-    static final String[] CODE = {"Su","Mo","Ma","Me","Ju","Ve","Sa","Ra","Ke","La"};
+    // Planet badge colours: original nine grahas retained; Uranus, Neptune and Pluto appended;
+    // Lagna keeps its original teal colour.
+    static final int[] COLOR = {0xFFFFB020,0xFFE9EEF7,0xFFFF6155,0xFF5BD68A,0xFFFFD84D,0xFFFFA8D8,0xFF7FA8FF,0xFFB39AEF,0xFFC4A585,
+                                0xFF49D8D0,0xFF527CFF,0xFFB7A2C8,0xFF4FD1C5};
+    static final String[] CODE = {"Su","Mo","Ma","Me","Ju","Ve","Sa","Ra","Ke","Ur","Ne","Pl","La"};
+    // Vimshottari Nakshatra lords in order: Ketu, Venus, Sun, Moon, Mars, Rahu, Jupiter, Saturn, Mercury.
+    // The 9-lord sequence repeats three times across the 27 Nakshatras; values index the matching planet colour.
+    static final int[] NAKSHATRA_LORD_COLOR = {8,5,0,1,2,7,4,6,3, 8,5,0,1,2,7,4,6,3, 8,5,0,1,2,7,4,6,3};
     static final String[] SHORT = {"Ashw","Bhar","Krit","Rohi","Mrig","Ardr","Puna","Push","Ashl","Magh","P.Phal",
         "U.Phal","Hast","Chit","Swat","Vish","Anur","Jyes","Mula","P.Asha","U.Asha","Shra","Dhan","Shat","P.Bhad","U.Bhad","Reva"};
     static final String[] RSHORT = {"Mesh","Vrish","Mith","Kark","Simh","Kany","Tula","Vrisc","Dhan","Maka","Kumb","Meen"};
@@ -24,8 +30,8 @@ public final class WheelRenderer {
             p.circle(rnd.nextFloat() * w, rnd.nextFloat() * h, (0.6f + rnd.nextFloat() * 1.6f) * u,
                      ((40 + rnd.nextInt(110)) << 24) | 0xFFFFFF);
 
-        double[] lon = java.util.Arrays.copyOf(Sky.positions(now), 10);   // nine grahas, then the lagna
-        lon[9] = Sky.lagna(now);
+        double[] lon = java.util.Arrays.copyOf(Sky.positions(now), 13);   // twelve planets, then the lagna
+        lon[12] = Sky.lagna(now);
         int moonNak = Sky.nakshatra(lon[1]);
         SimpleDateFormat stamp = new SimpleDateFormat("EEE d MMM yyyy  •  HH:mm z", Locale.ENGLISH);
         stamp.setTimeZone(zone);
@@ -39,7 +45,7 @@ public final class WheelRenderer {
             spoke(p, cx, cy, i * step, 386 * u, 478 * u, 2 * u, LINE);
             float mid = (i + 0.5f) * step, turn = mid > 90 && mid < 270 ? mid + 180 : mid;
             float[] at = polar(cx, cy, 448 * u, mid);
-            p.text(SHORT[i], at[0], at[1], 23 * u, i == moonNak ? GOLD : TEXT, 0, turn, i == moonNak);
+            p.text(SHORT[i], at[0], at[1], 23 * u, COLOR[NAKSHATRA_LORD_COLOR[i]], 0, turn, true);
             at = polar(cx, cy, 411 * u, mid);
             p.text(String.valueOf(i + 1), at[0], at[1], 19 * u, DIM, 0, turn, false);
         }
@@ -68,7 +74,7 @@ public final class WheelRenderer {
         }
         // Whole-sign Vedic houses: the Rashi containing the live Mumbai Lagna is House 1.
         // Houses 2–12 continue in zodiac order; the fixed wheel and all planet longitudes stay unchanged.
-        int lagnaRashi = (int) (Sky.norm(lon[9]) / 30.0) % 12;
+        int lagnaRashi = (int) (Sky.norm(lon[12]) / 30.0) % 12;
         for (int house = 0; house < 12; house++) {
             int rashiIndex = (lagnaRashi + house) % 12;
             float mid = rashiIndex * 30f + 15f;
@@ -79,8 +85,8 @@ public final class WheelRenderer {
 
         // Grahas: exact longitude is the dot on the inner ring; badges step inward to avoid overlap.
         float[] lanes = {292, 232, 175};
-        float[][] used = new float[10][];
-        for (int g = 0; g < 10; g++) {
+        float[][] used = new float[13][];
+        for (int g = 0; g < 13; g++) {
             float[] pos = null;
             search:
             for (float nudge : new float[]{0, 7, -7, 14, -14, 21, -21}) {
@@ -95,12 +101,12 @@ public final class WheelRenderer {
             }
             used[g] = pos;
         }
-        for (int g = 0; g < 10; g++) {
+        for (int g = 0; g < 13; g++) {
             float[] dot = polar(cx, cy, 332 * u, (float) lon[g]);
             p.line(used[g][0], used[g][1], dot[0], dot[1], 1.5f * u, (COLOR[g] & 0xFFFFFF) | 0x80000000);
             p.circle(dot[0], dot[1], 6 * u, COLOR[g]);
         }
-        for (int g = 0; g < 10; g++) {
+        for (int g = 0; g < 13; g++) {
             p.circle(used[g][0], used[g][1], 29 * u, COLOR[g]);
             p.text(CODE[g], used[g][0], used[g][1], 27 * u, BG, 0, 0, true);
         }
@@ -124,12 +130,12 @@ public final class WheelRenderer {
         float[] col = {105, 285, 660, 945};
         for (int c = 0; c < 4; c++)
             p.text(head[c], ox + col[c] * u, oy + y * u, 24 * u, DIM, c == 3 ? 1 : c == 2 ? 0 : -1, 0, false);
-        for (int g = 0; g < 10; g++) {
+        for (int g = 0; g < 13; g++) {
             float ry = oy + (y + 52 + g * 44) * u;
             p.line(ox + 55 * u, ry - 22 * u, ox + 945 * u, ry - 22 * u, 1 * u, LINE);
             p.circle(ox + 72 * u, ry, 11 * u, COLOR[g]);
-            boolean retro = g < 7 && Sky.retrograde(g, now);
-            p.text((g == 9 ? "Lagna" : Sky.GRAHA[g]) + (retro ? " (R)" : ""), ox + col[0] * u, ry, 29 * u, TEXT, -1, 0, false);
+            boolean retro = (g < 7 || (g >= 9 && g < 12)) && Sky.retrograde(g, now);
+            p.text((g == 12 ? "Lagna" : Sky.GRAHA[g]) + (retro ? " (R)" : ""), ox + col[0] * u, ry, 29 * u, TEXT, -1, 0, false);
             p.text(Sky.NAKSHATRA[Sky.nakshatra(lon[g])], ox + col[1] * u, ry, 29 * u, TEXT, -1, 0, false);
             p.text(String.valueOf(Sky.pada(lon[g])), ox + col[2] * u, ry, 29 * u, TEXT, 0, 0, false);
             p.text(degree(lon[g]), ox + col[3] * u, ry, 29 * u, TEXT, 1, 0, false);
