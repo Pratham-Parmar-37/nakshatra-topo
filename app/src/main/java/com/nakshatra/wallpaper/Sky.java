@@ -55,7 +55,19 @@ public final class Sky {
 
     static double planet(double[] p, double d) {
         double N = p[0] + p[1] * d, inc = p[2] + p[3] * d, w = p[4] + p[5] * d;
-        double[] k = kepler(p[9] + p[10] * d, p[7] + p[8] * d, p[6]);
+        // Classical Schlyter elements have 11 values. Uranus and Neptune also
+        // include secular rates for semi-major axis, eccentricity and mean anomaly (12 values).
+        double a, e, meanAnomaly;
+        if (p.length >= 12) {
+            a = p[6] + p[7] * d;
+            e = p[8] + p[9] * d;
+            meanAnomaly = p[10] + p[11] * d;
+        } else {
+            a = p[6];
+            e = p[7] + p[8] * d;
+            meanAnomaly = p[9] + p[10] * d;
+        }
+        double[] k = kepler(meanAnomaly, e, a);
         double u = k[0] + w, r = k[1];
         double x = r * (cos(N) * cos(u) - sin(N) * sin(u) * cos(inc));
         double y = r * (sin(N) * cos(u) + cos(N) * sin(u) * cos(inc));
