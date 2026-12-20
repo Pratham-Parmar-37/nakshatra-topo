@@ -1,9 +1,11 @@
 package com.nakshatra.wallpaper;
 
-/** Offline sidereal (Lahiri) longitudes of the nine grahas, cast for Place (Mumbai), plus the lagna.
- *  Sun and planets: P. Schlyter's orbital elements. Moon: truncated Meeus ch.47. Rahu/Ketu: mean node. */
+/** Offline sidereal (Lahiri) longitudes of the nine classical grahas plus Uranus, Neptune and Pluto,
+ *  cast for Place (Mumbai), with the Lagna calculated separately. Moon: truncated Meeus ch.47.
+ *  Planets: Paul Schlyter's orbital elements/Pluto series; Rahu/Ketu: mean lunar nodes. */
 public final class Sky {
-    public static final String[] GRAHA = {"Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"};
+    // Preserve the original nine-graha order; append the three outer planets for display.
+    public static final String[] GRAHA = {"Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu","Uranus","Neptune","Pluto"};
     public static final String[] NAKSHATRA = {"Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra",
         "Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati",
         "Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta",
@@ -47,6 +49,9 @@ public final class Sky {
     static final double[] JUPITER = {100.4542,2.76854e-5, 1.3030,-1.557e-7, 273.8777,1.64505e-5, 5.20256, 0.048498,4.469e-9, 19.8950,0.0830853001};
     static final double[] VENUS = {76.6799,2.46590e-5, 3.3946,2.75e-8, 54.8910,1.38374e-5, 0.723330, 0.006773,-1.302e-9, 48.0052,1.6021302244};
     static final double[] SATURN = {113.6634,2.38980e-5, 2.4886,-1.081e-7, 339.3939,2.97661e-5, 9.55475, 0.055546,-9.499e-9, 316.9670,0.0334442282};
+    // N,N1, i,i1, w,w1, a,a1, e,e1, M,M1 (angles in degrees; d = days from 2000 Jan 0 UT).
+    static final double[] URANUS = {74.0005,1.3978e-5, 0.7733,1.9e-8, 96.6612,3.0565e-5, 19.18171,-1.55e-8, 0.047318,7.45e-9, 142.5905,0.011725806};
+    static final double[] NEPTUNE = {131.7806,3.0173e-5, 1.7700,-2.55e-7, 272.8461,-6.027e-6, 30.05826,3.313e-8, 0.008606,2.15e-9, 260.2471,0.005995147};
 
     static double planet(double[] p, double d) {
         double N = p[0] + p[1] * d, inc = p[2] + p[3] * d, w = p[4] + p[5] * d;
@@ -63,10 +68,46 @@ public final class Sky {
         } else if (p == SATURN) {
             lon += 0.812 * sin(2*mj - 5*ms - 67.6) - 0.229 * cos(2*mj - 4*ms - 2) + 0.119 * sin(mj - 2*ms - 3)
                    + 0.046 * sin(2*mj - 6*ms - 69) + 0.014 * sin(mj - 3*ms + 32);
+        } else if (p == URANUS) {
+            double mu = norm(URANUS[10] + URANUS[11] * d);
+            lon += 0.040 * sin(ms - 2*mu + 6) + 0.035 * sin(ms - 3*mu + 33) - 0.015 * sin(mj - mu + 20);
         }
         double[] s = sun(d);
         double gx = r * cos(lat) * cos(lon) + s[1] * cos(s[0]);
         double gy = r * cos(lat) * sin(lon) + s[1] * sin(s[0]);
+        return norm(atan2(gy, gx));
+    }
+
+    /**
+     * Geocentric tropical longitude of Pluto. Uses Paul Schlyter's Fourier fit to
+     * numerically integrated JPL positions; intended for dates approximately 1800–2100.
+     */
+    static double pluto(double d) {
+        double S = 50.03 + 0.033459652 * d;
+        double P = 238.95 + 0.003968789 * d;
+        double lon = 238.9508 + 0.00400703 * d
+            - 19.799 * sin(P) + 19.848 * cos(P)
+            + 0.897 * sin(2*P) - 4.956 * cos(2*P)
+            + 0.610 * sin(3*P) + 1.211 * cos(3*P)
+            - 0.341 * sin(4*P) - 0.190 * cos(4*P)
+            + 0.128 * sin(5*P) - 0.034 * cos(5*P)
+            - 0.038 * sin(6*P) + 0.031 * cos(6*P)
+            + 0.020 * sin(S-P) - 0.010 * cos(S-P);
+        double lat = -3.9082
+            - 5.453 * sin(P) - 14.975 * cos(P)
+            + 3.527 * sin(2*P) + 1.673 * cos(2*P)
+            - 1.051 * sin(3*P) + 0.328 * cos(3*P)
+            + 0.179 * sin(4*P) - 0.292 * cos(4*P)
+            + 0.019 * sin(5*P) + 0.100 * cos(5*P)
+            - 0.031 * sin(6*P) - 0.026 * cos(6*P)
+            + 0.011 * cos(S-P);
+        double r = 40.72
+            + 6.68 * sin(P) + 6.90 * cos(P)
+            - 1.18 * sin(2*P) - 0.03 * cos(2*P)
+            + 0.15 * sin(3*P) - 0.14 * cos(3*P);
+        double[] sunPos = sun(d);
+        double gx = r * cos(lat) * cos(lon) + sunPos[1] * cos(sunPos[0]);
+        double gy = r * cos(lat) * sin(lon) + sunPos[1] * sin(sunPos[0]);
         return norm(atan2(gy, gx));
     }
 
@@ -153,7 +194,8 @@ public final class Sky {
         double[] moon = moonGeo(t);
         double moonLon = Place.TOPOCENTRIC ? moonTopocentric(moon[0], moon[1], moon[2], julian(ms), t) : moon[0];
         double[] trop = {sun(d)[0], moonLon, planet(MARS, d), planet(MERCURY, d), planet(JUPITER, d),
-                         planet(VENUS, d), planet(SATURN, d), rahu, rahu + 180};
+                         planet(VENUS, d), planet(SATURN, d), rahu, rahu + 180,
+                         planet(URANUS, d), planet(NEPTUNE, d), pluto(d)};
         for (int i = 0; i < trop.length; i++) trop[i] = norm(trop[i] - ay);
         return trop;
     }
@@ -180,7 +222,9 @@ public final class Sky {
     }
 
     public static boolean retrograde(int g, long ms) {
-        if (g >= 7) return true;
+        // Mean nodes are conventionally shown as retrograde; all physical planets are tested by motion.
+        if (g == 7 || g == 8) return true;
+        if (g < 0 || g >= 12) return false;
         double diff = norm(positions(ms + 21600000L)[g] - positions(ms - 21600000L)[g]);
         return diff > 180;
     }
