@@ -131,7 +131,7 @@ public final class WheelRenderer {
 
         float y = 1610;
         String[] head = {"Graha / Deity", "Nakshatra", "Pada", "Rashi degree"};
-        float[] col = {105, 285, 660, 945};
+        float[] col = {105, 330, 660, 945};
         for (int c = 0; c < 4; c++)
             p.text(head[c], ox + col[c] * u, oy + y * u, 24 * u, DIM, c == 3 ? 1 : c == 2 ? 0 : -1, 0, false);
         for (int g = 0; g < 13; g++) {
@@ -142,9 +142,9 @@ public final class WheelRenderer {
             String planetName = (g == 12 ? "Lagna" : Sky.GRAHA[g]) + (retro ? " (R)" : "");
             // Two compact lines share the existing first-column row: planet first, devotional association second.
             // The other three columns and the original 44-unit row spacing are unchanged.
-            p.text(planetName, ox + col[0] * u, ry - 9 * u, 23 * u, TEXT, -1, 0, false);
+            p.text(planetName, ox + col[0] * u, ry - 10 * u, 25 * u, TEXT, -1, 0, true);
             if (!DEITY[g].isEmpty())
-                p.text(DEITY[g], ox + col[0] * u, ry + 12 * u, 15 * u, 0xFFB9B8C8, -1, 0, false);
+                p.text(DEITY[g], ox + col[0] * u, ry + 12 * u, 19 * u, 0xFFD6BC77, -1, 0, true);
             p.text(Sky.NAKSHATRA[Sky.nakshatra(lon[g])], ox + col[1] * u, ry, 29 * u, TEXT, -1, 0, false);
             p.text(String.valueOf(Sky.pada(lon[g])), ox + col[2] * u, ry, 29 * u, TEXT, 0, 0, false);
             p.text(degree(lon[g]), ox + col[3] * u, ry, 29 * u, TEXT, 1, 0, false);
