@@ -36,6 +36,7 @@ public final class WheelRenderer {
 
         double[] lon = java.util.Arrays.copyOf(Sky.positions(now), 13);   // twelve planets, then the lagna
         lon[12] = Sky.lagna(now);
+        SolarGeometry.Relation[] sunRelations = SolarGeometry.nearSun(now);
         int moonNak = Sky.nakshatra(lon[1]);
         SimpleDateFormat stamp = new SimpleDateFormat("EEE d MMM yyyy  •  HH:mm z", Locale.ENGLISH);
         stamp.setTimeZone(zone);
@@ -145,9 +146,29 @@ public final class WheelRenderer {
             p.text(planetName, ox + col[0] * u, ry - 10 * u, 25 * u, TEXT, -1, 0, true);
             if (!DEITY[g].isEmpty())
                 p.text(DEITY[g], ox + col[0] * u, ry + 12 * u, 19 * u, 0xFFD6BC77, -1, 0, true);
-            p.text(Sky.NAKSHATRA[Sky.nakshatra(lon[g])], ox + col[1] * u, ry, 29 * u, TEXT, -1, 0, false);
-            p.text(String.valueOf(Sky.pada(lon[g])), ox + col[2] * u, ry, 29 * u, TEXT, 0, 0, false);
-            p.text(degree(lon[g]), ox + col[3] * u, ry, 29 * u, TEXT, 1, 0, false);
+            p.text(Sky.NAKSHATRA[Sky.nakshatra(lon[g])], ox + col[1] * u, ry - 7 * u, 29 * u, TEXT, -1, 0, false);
+            p.text(String.valueOf(Sky.pada(lon[g])), ox + col[2] * u, ry - 7 * u, 29 * u, TEXT, 0, 0, false);
+            p.text(degree(lon[g]), ox + col[3] * u, ry - 7 * u, 29 * u, TEXT, 1, 0, false);
+
+            // Additional solar geometry appears only for physical bodies within 10 degrees
+            // of the Sun's apparent direction. It occupies a compact second line in the row.
+            SolarGeometry.Relation relation = sunRelations[g];
+            if (relation != null) {
+                String latitude;
+                double absoluteLatitude = Math.abs(relation.latitudeDegrees);
+                if (absoluteLatitude < SolarGeometry.ALIGNED_LATITUDE_LIMIT_DEGREES) {
+                    latitude = String.format(Locale.ENGLISH, "ALIGNED %.2f°", absoluteLatitude);
+                } else if (relation.latitudeDegrees > 0) {
+                    latitude = String.format(Locale.ENGLISH, "N +%.2f°", relation.latitudeDegrees);
+                } else {
+                    latitude = String.format(Locale.ENGLISH, "S −%.2f°", absoluteLatitude);
+                }
+                p.text(String.format(Locale.ENGLISH, "Sun %.2f°", relation.separationDegrees),
+                       ox + col[1] * u, ry + 15 * u, 13 * u, 0xFFFFD36B, -1, 0, true);
+                p.text(relation.earthSide ? "EARTH-SIDE" : "FAR-SIDE",
+                       ox + col[2] * u, ry + 15 * u, 13 * u, 0xFF4FD1C5, 0, 0, true);
+                p.text(latitude, ox + col[3] * u, ry + 15 * u, 13 * u, 0xFFC6A8FF, 1, 0, true);
+            }
         }
     }
 
