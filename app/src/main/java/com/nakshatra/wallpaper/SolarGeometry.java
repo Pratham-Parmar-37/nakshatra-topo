@@ -23,14 +23,11 @@ public final class SolarGeometry {
 
     public static final class Relation {
         public final double longitudeDifferenceDegrees;
-        public final double separationDegrees;
         public final double latitudeDegrees;
         public final boolean earthSide;
 
-        private Relation(double longitudeDifferenceDegrees, double separationDegrees,
-                         double latitudeDegrees, boolean earthSide) {
+        private Relation(double longitudeDifferenceDegrees, double latitudeDegrees, boolean earthSide) {
             this.longitudeDifferenceDegrees = longitudeDifferenceDegrees;
-            this.separationDegrees = separationDegrees;
             this.latitudeDegrees = latitudeDegrees;
             this.earthSide = earthSide;
         }
@@ -164,18 +161,11 @@ public final class SolarGeometry {
             if (longitudeDifference > SUN_PROXIMITY_LIMIT_DEGREES + 1e-9) continue;
 
             double dot = v[0]*sunDx + v[1]*sunDy;
-            double crossX = -v[2] * sunDy;
-            double crossY =  v[2] * sunDx;
-            double crossZ =  v[0] * sunDy - v[1] * sunDx;
-            double cross = Math.sqrt(crossX*crossX + crossY*crossY + crossZ*crossZ);
-            // True spherical separation remains informational and may exceed 10 degrees
-            // when a qualifying body's ecliptic latitude is large.
-            double separation = Math.toDegrees(Math.atan2(cross, dot));
             double latitude = Math.toDegrees(Math.atan2(v[2], Math.hypot(v[0], v[1])));
             // Projection on the Earth-to-Sun axis distinguishes the Earthward side
             // from the far side. It does not imply exact pixel-level occultation.
             boolean earthSide = dot >= 0.0 && dot < sunDistance;
-            result[i] = new Relation(longitudeDifference, separation, latitude, earthSide);
+            result[i] = new Relation(longitudeDifference, latitude, earthSide);
         }
         return result;
     }
