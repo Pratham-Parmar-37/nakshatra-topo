@@ -3,8 +3,8 @@ package com.nakshatra.wallpaper;
 /**
  * Geocentric ecliptic geometry for bodies close to the Sun.
  * Vectors are tropical ecliptic coordinates in astronomical units.
- * The proximity test is the true spherical angle between directions from Earth,
- * not a longitude-only zodiac difference.
+ * Eligibility is determined only by the wrapped horizontal ecliptic-longitude difference.
+ * The true spherical sky angle is retained as an informational value, not as the cutoff.
  */
 public final class SolarGeometry {
     public static final double SUN_PROXIMITY_LIMIT_DEGREES = 10.0;
@@ -22,11 +22,14 @@ public final class SolarGeometry {
     };
 
     public static final class Relation {
+        public final double longitudeDifferenceDegrees;
         public final double separationDegrees;
         public final double latitudeDegrees;
         public final boolean earthSide;
 
-        private Relation(double separationDegrees, double latitudeDegrees, boolean earthSide) {
+        private Relation(double longitudeDifferenceDegrees, double separationDegrees,
+                         double latitudeDegrees, boolean earthSide) {
+            this.longitudeDifferenceDegrees = longitudeDifferenceDegrees;
             this.separationDegrees = separationDegrees;
             this.latitudeDegrees = latitudeDegrees;
             this.earthSide = earthSide;
@@ -117,8 +120,8 @@ public final class SolarGeometry {
 
     /**
      * Relations indexed by Sky.GRAHA; array length is 13 so the extra Lagna display row
-     * can safely use the same index. Sun and Rahu/Ketu are null. The nodes are mathematical
-     * points, not physical bodies, so they have no Earth-to-body depth to classify.
+     * can safely use the same index. Eligibility uses only shortest ecliptic-longitude
+     * difference. Sun and Rahu/Ketu are null because the nodes are not physical bodies.
      */
     public static Relation[] nearSun(long ms) {
         double d = Sky.julian(ms) + 69.0 / 86400.0 - 2451543.5;
@@ -147,25 +150,32 @@ public final class SolarGeometry {
         vectors[10] = planetVector(NEPTUNE, d, 0);
         vectors[11] = plutoVector(d);
 
+        double sunLongitude = Sky.atan2(sunY, sunX);
         Relation[] result = new Relation[13];
         for (int i = 1; i < vectors.length; i++) {
             double[] v = vectors[i];
             if (v == null) continue;
             double radius = Math.sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
             if (radius == 0.0) continue;
+            // Horizontal threshold: shortest wrapped difference in ecliptic longitude.
+            // Latitude does not affect eligibility.
+            double planetLongitude = Sky.atan2(v[1], v[0]);
+            double longitudeDifference = Math.abs(Sky.norm(planetLongitude - sunLongitude + 180.0) - 180.0);
+            if (longitudeDifference > SUN_PROXIMITY_LIMIT_DEGREES + 1e-9) continue;
+
             double dot = v[0]*sunDx + v[1]*sunDy;
             double crossX = -v[2] * sunDy;
             double crossY =  v[2] * sunDx;
             double crossZ =  v[0] * sunDy - v[1] * sunDx;
             double cross = Math.sqrt(crossX*crossX + crossY*crossY + crossZ*crossZ);
+            // True spherical separation remains informational and may exceed 10 degrees
+            // when a qualifying body's ecliptic latitude is large.
             double separation = Math.toDegrees(Math.atan2(cross, dot));
-            if (separation > SUN_PROXIMITY_LIMIT_DEGREES + 1e-9) continue;
-
             double latitude = Math.toDegrees(Math.atan2(v[2], Math.hypot(v[0], v[1])));
             // Projection on the Earth-to-Sun axis distinguishes the Earthward side
             // from the far side. It does not imply exact pixel-level occultation.
             boolean earthSide = dot >= 0.0 && dot < sunDistance;
-            result[i] = new Relation(separation, latitude, earthSide);
+            result[i] = new Relation(longitudeDifference, separation, latitude, earthSide);
         }
         return result;
     }
