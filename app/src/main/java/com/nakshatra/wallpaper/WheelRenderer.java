@@ -164,10 +164,10 @@ public final class WheelRenderer {
                     latitude = String.format(Locale.ENGLISH, "S −%.2f°", absoluteLatitude);
                 }
                 p.text(String.format(Locale.ENGLISH, "Sep %.2f°", relation.separationDegrees),
-                       ox + col[1] * u, ry + 15 * u, 13 * u, 0xFFFFD36B, -1, 0, true);
+                       ox + col[1] * u, ry + 15 * u, 17 * u, 0xFFFFD36B, -1, 0, true);
                 p.text(relation.earthSide ? "EARTH-SIDE" : "FAR-SIDE",
-                       ox + col[2] * u, ry + 15 * u, 13 * u, 0xFF4FD1C5, 0, 0, true);
-                p.text(latitude, ox + col[3] * u, ry + 15 * u, 13 * u, 0xFFC6A8FF, 1, 0, true);
+                       ox + col[2] * u, ry + 15 * u, 17 * u, 0xFF4FD1C5, 0, 0, true);
+                p.text(latitude, ox + col[3] * u, ry + 15 * u, 17 * u, 0xFFC6A8FF, 1, 0, true);
             }
         }
     }
